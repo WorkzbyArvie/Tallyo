@@ -18,6 +18,7 @@ Copy `.env.example` to `.env` (gitignored). Use placeholders only in `.env.examp
 | `SUPABASE_SERVICE_ROLE_KEY` | server only | Bypasses RLS. Never import it in client code |
 | `KEK_CURRENT_VERSION`, `KEK_V{n}` | server | Envelope encryption KEKs |
 | `PIN_PEPPER` | server | PIN hash pepper. Rotating it invalidates all PINs, so treat it as permanent |
+| `SESSION_SECRET` | server | HMAC key for staff PIN sessions. Rotating it logs every staff member out |
 
 > [!warning] Why `pgbouncer=true`
 > Supavisor in transaction mode does not support prepared statements across transactions. Without the flag Prisma fails intermittently with `prepared statement "s0" already exists`. `connection_limit=1` suits serverless functions.
@@ -37,7 +38,8 @@ psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f prisma/sql/rls.sql   # idempotent; re-r
 ## Build & deploy
 
 - `pnpm build` = `prisma generate && next build`.
-- Health: `GET /api/health` (liveness). Phase 2 adds `/api/ready`, which pings the DB with `SELECT 1` under a timeout.
+- Health: `GET /api/health` (liveness) and `GET /api/ready` (readiness: DB `SELECT 1` with a 2 s timeout, returning 503 if unreachable).
+- Tests: `pnpm test` runs unit tests and the end-to-end suite on PGlite. It needs no database and ignores your `.env` secrets.
 - Prisma is in `serverExternalPackages`, so it is not bundled into server chunks.
 
 ## Logging & telemetry (Phase 2)

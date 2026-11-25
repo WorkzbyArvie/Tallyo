@@ -45,6 +45,8 @@ export interface OrderInput {
 export interface LineResult {
   grossAmount: Dec;
   discountAmount: Dec; // promo: line + allocated order discount
+  lineDiscountAmount: Dec; // promo line discount only
+  orderDiscountAmount: Dec; // allocated share of the order discount
   scPwdDiscount: Dec;
   vatExemption: Dec; // VAT removed due to SC/PWD
   vatableSales: Dec;
@@ -169,6 +171,8 @@ export function computeOrder(input: OrderInput): OrderResult {
     return {
       grossAmount: round2(p.gross),
       discountAmount: round2(p.lineDisc).plus(allocations[i]!),
+      lineDiscountAmount: round2(p.lineDisc),
+      orderDiscountAmount: allocations[i]!,
       scPwdDiscount: round2(scDisc),
       vatExemption: round2(vatExemption),
       vatableSales,

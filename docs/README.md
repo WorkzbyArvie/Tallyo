@@ -21,6 +21,7 @@ Open this `docs/` folder as an Obsidian vault. Start here.
 - [[Concurrency, Idempotency & Offline]]: locks, keys, webhooks and replay
 - [[Modules & Plans]]: the plan → module matrix (==for review==), dependencies and presets
 - [[DevOps & Supabase]]: environment variables, pooler, migrations, RLS deploy and health checks
+- [[Payments - PayMongo]]: merchant setup, payment flow, verified API facts, go-live check
 - [[Phase Log]]: what was delivered and verified in each phase
 
 ## Source map
@@ -32,4 +33,7 @@ Open this `docs/` folder as an Obsidian vault. Start here.
 | RLS, triggers, CHECKs | `prisma/sql/rls.sql` |
 | Money primitives | `src/domain/money/` |
 | Pricing / settlement | `src/domain/pricing/` |
-| Tests | `tests/` |
+| Modules, RBAC, attendance, BOM, readings (pure) | `src/domain/` |
+| Services (onboarding, auth, modules, orders, stock, shifts, attendance) | `src/server/services/` |
+| Payments (gateway interface, PayMongo, webhook) | `src/server/payments/` |
+| Tests (unit + PGlite end-to-end) | `tests/` |
