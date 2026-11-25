@@ -61,3 +61,42 @@ tags:
 - PGlite is single-connection, so the row-lock *contention* paths (two terminals selling the last item at the same moment) are reasoned and coded but not stress-tested. Run the suite against a real Supabase branch database before go-live.
 - PayMongo payload details where their docs disagree are handled both ways; confirm with a dashboard test webhook (see [[Payments - PayMongo]]).
 - Readings: refunds reduce `netSales` and `vatAmount`. The vatable/exempt/zero-rated buckets are not split per refund, so refunds appear as their own line.
+
+## Phase 3: POS terminal UI (2026-11-25)
+
+**Delivered**
+- Design system: `design-system/integrated-pos/MASTER.md`. It was generated with ui-ux-pro-max and adjusted: emerald for "Charge", red only for destructive actions, and fonts self-hosted for offline use.
+- Tailwind v4 with shadcn-style components (`src/components/ui`) built on Radix Dialog.
+- **Terminal API** (`/api/pos/*`):
+  - httpOnly, SameSite=strict device and staff cookies, plus an origin check on every mutating request.
+  - zod validation; money travels as decimal strings.
+  - Endpoints: bootstrap, session (PIN login and lock), orders, park, payments, void, refund, gateway polling and cancel, shift actions, attendance.
+- **Register** (`/pos`):
+  - Lock screen with staff tiles and a PIN pad (keyboard works too). Clock in/out and breaks happen on the same screen.
+  - Idle auto-lock.
+  - Grid mode (categories, search) and Scan mode, plus keyboard-wedge scanner detection anywhere on the screen.
+  - Modifier picker that enforces each group's min/max.
+  - Cart with live pricing from the **same** pricing engine as the server. Line edit covers quantity, line discount, price change with reason, and note.
+  - Order discount, and Senior Citizen/PWD with name and ID per diner plus total diners.
+  - Park and resume, and an open-orders list with void.
+  - Split payment: cash quick-tender buttons and a large change-due display; QR Ph with a 3 s poll and cancel; bank/e-wallet with a reference number. Partly-paid orders stay open.
+  - Manager override modal that appears whenever the server answers `requiresOverride`.
+  - Shift actions: open with float, cash in/out with reason codes, no-sale, X reading, and a **blind** close counted by denomination.
+- Device pairing page `/pos/setup`.
+- **Local demo:** `pnpm dev:seed` creates a demo café in an embedded Postgres (`.pglite/`, gitignored), then `pnpm dev`. It doesn't touch Supabase.
+
+**Verified**
+- `tsc` is clean, the 70 tests pass, and `next build` succeeds.
+- A live HTTP smoke test against the dev server confirmed:
+  - Pairing, bootstrap, wrong PIN refused, PIN login.
+  - "Open a shift first" enforced; shift opened.
+  - 2 × Latte 16 oz + extra shot = ₱410.00 with VAT ₱43.93; ₱1,000 cash → ₱590 change, receipt no. 1, status COMPLETED.
+  - zod errors are readable; a cashier void returns `requiresOverride`; cross-origin POST is blocked; lock clears the session.
+
+**Not verified**
+- Visual and touch QA in a real browser. I have no browser tool in this session, so the screens were checked by type-checking and API flows only. Please run `pnpm dev:seed && pnpm dev` and click through `/pos`.
+
+**Deferred**
+- Refund UI on the register (needs an order-history screen). This is Phase 4 back-office; the API already exists.
+- Receipt printing and drawer kick (Phase 5).
+- Offline selling (Phase 5). The register blocks Charge while offline instead of failing midway.

@@ -6,7 +6,6 @@
     "moduleResolution": "Bundler",
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
     "noImplicitOverride": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -17,8 +16,7 @@
     "allowJs": true,
     "noEmit": true,
     "plugins": [{ "name": "next" }],
-    "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] }
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["next-env.d.ts", "src", "tests", ".next/types/**/*.ts"],
   "exclude": ["node_modules"]

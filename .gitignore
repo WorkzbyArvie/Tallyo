@@ -9,3 +9,4 @@ coverage/
 graphify-out/
 .obsidian/workspace*.json
 *.tsbuildinfo
+.pglite/
