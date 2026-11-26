@@ -2,50 +2,29 @@
 
 /*
  * Design tokens — design-system/integrated-pos/MASTER.md.
- * Flat style, slate neutrals, emerald = "money in / proceed", red = destructive only.
- * Every text/background pair below is ≥ 4.5:1 (checked in MASTER.md).
+ * "Orbit" direction: OLED-dark, deep black canvas, one neon-lime accent for money-in /
+ * proceed, red only for destructive actions. Text pairs are >= 7:1 except muted (>= 4.8:1).
  */
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #475569;
-  --border: #cbd5e1;
-  --input: #94a3b8;
-  --primary: #0f172a;
-  --primary-foreground: #ffffff;
-  --charge: #047857;
-  --charge-foreground: #ffffff;
-  --destructive: #b91c1c;
-  --destructive-foreground: #ffffff;
-  --warning: #92400e;
-  --warning-surface: #fef3c7;
-  --ring: #2563eb;
-  --radius: 0.75rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #020617;
-    --foreground: #f8fafc;
-    --card: #0e1223;
-    --card-foreground: #f8fafc;
-    --muted: #1a1e2f;
-    --muted-foreground: #94a3b8;
-    --border: #334155;
-    --input: #475569;
-    --primary: #f8fafc;
-    --primary-foreground: #0f172a;
-    --charge: #10b981;
-    --charge-foreground: #022c22;
-    --destructive: #ef4444;
-    --destructive-foreground: #000000;
-    --warning: #fcd34d;
-    --warning-surface: #422006;
-    --ring: #60a5fa;
-  }
+  color-scheme: dark;
+  --background: #050605;
+  --foreground: #f4f6f3;
+  --card: #0c0f0c;
+  --card-foreground: #f4f6f3;
+  --muted: #151915;
+  --muted-foreground: #9aa39a;
+  --border: #222822;
+  --input: #3a433a;
+  --primary: #f4f6f3;
+  --primary-foreground: #050605;
+  --charge: #a3e635;
+  --charge-foreground: #0b1400;
+  --destructive: #f87171;
+  --destructive-foreground: #140000;
+  --warning: #fcd34d;
+  --warning-surface: #2a2006;
+  --ring: #bef264;
+  --radius: 1rem;
 }
 
 @theme inline {
@@ -67,8 +46,8 @@
   --color-warning-surface: var(--warning-surface);
   --color-ring: var(--ring);
   --radius-lg: var(--radius);
-  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -87,6 +66,29 @@
   /* Money always lines up. */
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+  /* Brand surfaces: faint grid + lime glow (landing, sign-in). */
+  .bg-orbit {
+    background-color: var(--background);
+    background-image:
+      radial-gradient(60rem 30rem at 50% -10%, rgb(163 230 53 / 0.14), transparent 70%),
+      linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    background-size: auto, 56px 56px, 56px 56px;
+  }
+  .text-gradient-lime {
+    background: linear-gradient(90deg, #d9f99d 0%, #a3e635 45%, #6ee7b7 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .glass {
+    background: rgb(12 15 12 / 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .glow-lime {
+    box-shadow: 0 0 0 1px rgb(163 230 53 / 0.25), 0 0 24px rgb(163 230 53 / 0.18);
   }
   :focus-visible {
     outline: 3px solid var(--ring);

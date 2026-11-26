@@ -91,7 +91,7 @@ export function LockScreen({
   };
 
   return (
-    <main className="flex min-h-dvh flex-col bg-background">
+    <main className="bg-orbit flex min-h-dvh flex-col">
       <header className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
         <div>
           <p className="font-heading text-xl font-semibold">{boot.tenant.name}</p>

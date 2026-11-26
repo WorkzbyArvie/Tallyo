@@ -31,7 +31,7 @@ export default function SetupPage() {
   };
 
   return (
-    <main className="flex min-h-dvh items-center justify-center p-6">
+    <main className="bg-orbit flex min-h-dvh items-center justify-center p-6">
       <form
         className="flex w-full max-w-md flex-col gap-5 rounded-lg border border-border bg-card p-6"
         onSubmit={(e) => {
