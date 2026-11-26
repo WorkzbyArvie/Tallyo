@@ -7,6 +7,7 @@ import { AppError } from "./errors";
 import { auditFrom, logActivity } from "./audit";
 import { resolveBackOfficeContext } from "./services/auth";
 import { signToken, verifyPin, verifyToken } from "./security/crypto";
+import { supabase } from "./supabase-auth";
 
 /**
  * Back-office (owner/manager) sign-in.
@@ -15,43 +16,25 @@ import { signToken, verifyPin, verifyToken } from "./security/crypto";
  * (password grant). Only the verified auth user id is kept, inside our own HMAC-signed,
  * httpOnly cookie. Supabase tokens never reach the browser.
  *
+ * A verified user without a business yet gets a short-lived "onboarding" cookie and is
+ * sent to /onboarding to create one.
+ *
  * Local demo (POS_DEV_PGLITE, never in production): there is no Supabase, so the
  * staff member's PIN stands in for the password.
  */
 export const ADMIN_COOKIE = "pos_admin";
+export const ONBOARD_COOKIE = "pos_onboard";
 const TTL_SECONDS = 8 * 60 * 60;
+const ONBOARD_TTL_SECONDS = 60 * 60;
+const secure = process.env.NODE_ENV === "production";
 
 export function devAuthEnabled(): boolean {
   return !!process.env.POS_DEV_PGLITE && process.env.NODE_ENV !== "production";
 }
 
-async function clientIp(): Promise<string | null> {
+export async function clientIp(): Promise<string | null> {
   const h = await headers();
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
-}
-
-async function supabasePasswordLogin(email: string, password: string): Promise<string> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anon) throw new AppError("INVALID_STATE", "Supabase Auth is not configured");
-  let res: Response;
-  try {
-    res = await fetch(`${url.replace(/\/$/, "")}/auth/v1/token?grant_type=password`, {
-      method: "POST",
-      headers: { apikey: anon, "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-      signal: AbortSignal.timeout(8000),
-      cache: "no-store",
-    });
-  } catch {
-    throw new AppError("OFFLINE_UNAVAILABLE", "Could not reach the sign-in service");
-  }
-  if (res.status === 400 || res.status === 401) throw new AppError("UNAUTHENTICATED", "Wrong email or password");
-  if (res.status === 429) throw new AppError("LOCKED", "Too many attempts. Try again in a few minutes.");
-  if (!res.ok) throw new AppError("OFFLINE_UNAVAILABLE", "Sign-in service error");
-  const json = (await res.json()) as { user?: { id?: string } };
-  if (!json.user?.id) throw new AppError("UNAUTHENTICATED", "Wrong email or password");
-  return json.user.id;
 }
 
 async function devLogin(email: string, pin: string): Promise<string> {
@@ -63,18 +46,59 @@ async function devLogin(email: string, pin: string): Promise<string> {
   return staff.authUserId!;
 }
 
-export async function adminLogin(email: string, password: string): Promise<BackOfficeContext> {
-  const authUserId = devAuthEnabled() ? await devLogin(email, password) : await supabasePasswordLogin(email, password);
-  const ctx = await resolveBackOfficeContext(authUserId, await clientIp());
-  const exp = Math.floor(Date.now() / 1000) + TTL_SECONDS;
-  const token = signToken({ typ: "admin", exp, uid: authUserId }, env.sessionSecret);
-  (await cookies()).set(ADMIN_COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: TTL_SECONDS });
+export interface OnboardingClaims {
+  typ: string;
+  exp: number;
+  uid: string;
+  email: string;
+  businessName?: string;
+  ownerName?: string;
+  preset?: string;
+}
+
+/** Start a back-office session for a verified auth user, or route them to onboarding. */
+export async function completeSignIn(user: { id: string; email: string; meta?: Record<string, unknown> }): Promise<{ next: "/admin" | "/onboarding" }> {
+  const linked = await prisma.staff.findFirst({ where: { authUserId: user.id }, select: { id: true } });
+  const jar = await cookies();
+  if (!linked) {
+    const exp = Math.floor(Date.now() / 1000) + ONBOARD_TTL_SECONDS;
+    const str = (k: string) => (typeof user.meta?.[k] === "string" ? (user.meta[k] as string).slice(0, 80) : undefined);
+    const claims: OnboardingClaims = { typ: "onboard", exp, uid: user.id, email: user.email, businessName: str("business_name"), ownerName: str("owner_name"), preset: str("preset") };
+    jar.set(ONBOARD_COOKIE, signToken(claims as never, env.sessionSecret), { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: ONBOARD_TTL_SECONDS });
+    return { next: "/onboarding" };
+  }
+  const ctx = await resolveBackOfficeContext(user.id, await clientIp());
+  await startAdminSession(user.id);
   await logActivity(prisma, { ...auditFrom(ctx), actionType: "AUTH_PIN_LOGIN", entityType: "Staff", entityId: ctx.staffId, metadata: { channel: "back-office" } });
-  return ctx;
+  return { next: "/admin" };
+}
+
+export async function startAdminSession(authUserId: string): Promise<void> {
+  const exp = Math.floor(Date.now() / 1000) + TTL_SECONDS;
+  const jar = await cookies();
+  // lax (not strict) so the session survives arriving from the confirmation email link.
+  jar.set(ADMIN_COOKIE, signToken({ typ: "admin", exp, uid: authUserId }, env.sessionSecret), { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: TTL_SECONDS });
+  jar.delete(ONBOARD_COOKIE);
+}
+
+export async function onboardingClaims(): Promise<OnboardingClaims | null> {
+  const token = (await cookies()).get(ONBOARD_COOKIE)?.value;
+  return token ? (verifyToken(token, env.sessionSecret, "onboard") as unknown as OnboardingClaims | null) : null;
+}
+
+export async function adminLogin(email: string, password: string): Promise<{ next: "/admin" | "/onboarding" }> {
+  if (devAuthEnabled()) {
+    const uid = await devLogin(email, password);
+    return completeSignIn({ id: uid, email });
+  }
+  const user = await supabase.passwordLogin(email, password);
+  return completeSignIn(user);
 }
 
 export async function adminLogout(): Promise<void> {
-  (await cookies()).delete(ADMIN_COOKIE);
+  const jar = await cookies();
+  jar.delete(ADMIN_COOKIE);
+  jar.delete(ONBOARD_COOKIE);
 }
 
 /** Re-resolved on every request: suspending a user or changing their role applies at once. */

@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 const NAV: { href: string; perm: Permission; module?: string }[] = [
   { href: "/admin", perm: "reports.view" },
   { href: "/admin/orders", perm: "reports.view" },
+  { href: "/admin/products", perm: "catalog.manage" },
   { href: "/admin/inventory", perm: "stock.view", module: "INVENTORY" },
   { href: "/admin/readings", perm: "reports.view" },
   { href: "/admin/staff", perm: "staff.manage" },

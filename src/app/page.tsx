@@ -102,7 +102,7 @@ export default function LandingPage() {
             <Link href="/admin/login" className="text-sm text-muted-foreground hover:text-foreground">
               Log in
             </Link>
-            <Link href="/admin" className={pillLime}>
+            <Link href="/signup" className={pillLime}>
               Get started
             </Link>
           </div>
@@ -125,7 +125,7 @@ export default function LandingPage() {
             Tallyo is one cloud register for cafés, restaurants, shops and services. VAT and SC/PWD done right, QR Ph payments, stock, shifts and staff, on any tablet or PC.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-3">
-            <Link href="/admin" className={pillWhite}>
+            <Link href="/signup" className={pillWhite}>
               Start selling <ArrowUpRight className="size-4" aria-hidden />
             </Link>
             <Link href="/pos" className={pillDark}>
@@ -215,7 +215,7 @@ export default function LandingPage() {
                       </li>
                     ))}
                   </ul>
-                  <Link href="/admin" className={`mt-8 ${copy.highlight ? pillWhite : pillDark}`}>
+                  <Link href="/signup" className={`mt-8 ${copy.highlight ? pillWhite : pillDark}`}>
                     {plan === "ENTERPRISE" ? "Talk to us" : "Get started"}
                   </Link>
                 </li>
@@ -250,7 +250,7 @@ export default function LandingPage() {
             </h2>
             <p className="relative mx-auto mt-4 max-w-lg text-muted-foreground">Set up your business in minutes and ring up your first sale today.</p>
             <div className="relative mt-8 flex flex-wrap justify-center gap-3">
-              <Link href="/admin" className={pillWhite}>
+              <Link href="/signup" className={pillWhite}>
                 Start selling <ArrowUpRight className="size-4" aria-hidden />
               </Link>
               <Link href="/pos" className={pillDark}>

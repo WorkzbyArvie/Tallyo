@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, BarChart3, Boxes, Clock, LayoutDashboard, LogOut, MonitorSmartphone, Puzzle, Receipt, Settings, Users } from "lucide-react";
+import { Activity, BarChart3, Boxes, Clock, LayoutDashboard, LogOut, MonitorSmartphone, Package, Puzzle, Receipt, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/orders", label: "Orders", icon: Receipt },
+  { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/inventory", label: "Inventory", icon: Boxes },
   { href: "/admin/readings", label: "Shifts & readings", icon: BarChart3 },
   { href: "/admin/staff", label: "Staff", icon: Users },
@@ -115,9 +116,19 @@ export function Toggle({ checked, onChange, label, disabled, description }: { ch
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={cn("relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors duration-150 disabled:cursor-not-allowed", checked ? "bg-charge" : "bg-input")}
+        className={cn(
+          "relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-200 ease-out disabled:cursor-not-allowed",
+          checked ? "bg-charge" : "bg-input",
+        )}
       >
-        <span className={cn("absolute top-1 size-5 rounded-full bg-white transition-transform duration-150", checked ? "translate-x-6" : "translate-x-1")} />
+        {/* Knob is laid out from the left padding edge and slides exactly track - knob - padding (20px). */}
+        <span
+          aria-hidden
+          className={cn(
+            "block size-5 rounded-full shadow-sm transition-transform duration-200 ease-out",
+            checked ? "translate-x-5 bg-charge-foreground" : "translate-x-0 bg-white",
+          )}
+        />
       </button>
     </label>
   );

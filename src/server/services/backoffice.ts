@@ -482,3 +482,89 @@ export async function updateSettings(
 export function sumStrings(values: (string | null | undefined)[]): string {
   return money(values.reduce<Dec>((a, v) => a.plus(new Dec(v ?? "0")), ZERO));
 }
+
+// ---------------------------------------------------------------------------
+// Catalog (products + categories)
+// ---------------------------------------------------------------------------
+
+export async function listCatalog(ctx: BackOfficeContext) {
+  requirePermission(ctx, "catalog.manage");
+  const [products, categories, units] = await Promise.all([
+    prisma.product.findMany({
+      where: { tenantId: ctx.tenantId },
+      orderBy: [{ isActive: "desc" }, { name: "asc" }],
+      select: {
+        id: true, name: true, sku: true, barcode: true, price: true, cost: true, taxType: true, scPwdEligible: true,
+        isSellable: true, trackStock: true, isRecipe: true, isActive: true, categoryId: true, baseUnitId: true,
+        category: { select: { name: true } }, baseUnit: { select: { code: true } },
+      },
+    }),
+    prisma.category.findMany({ where: { tenantId: ctx.tenantId, isActive: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true } }),
+    prisma.unitOfMeasure.findMany({ where: { tenantId: ctx.tenantId }, orderBy: { code: "asc" }, select: { id: true, code: true, name: true } }),
+  ]);
+  return serialize({ products, categories, units });
+}
+
+export interface ProductInput {
+  name: string;
+  sku: string;
+  barcode?: string | null;
+  price: string;
+  cost?: string | null;
+  categoryId?: string | null;
+  baseUnitId: string;
+  taxType: "VATABLE" | "VAT_EXEMPT" | "ZERO_RATED";
+  scPwdEligible: boolean;
+  isSellable: boolean;
+  trackStock: boolean;
+  isActive: boolean;
+}
+
+async function assertCatalogRefs(ctx: BackOfficeContext, input: ProductInput) {
+  if (input.categoryId && !(await prisma.category.findFirst({ where: { id: input.categoryId, tenantId: ctx.tenantId }, select: { id: true } }))) throw new AppError("NOT_FOUND", "Category not found");
+  if (!(await prisma.unitOfMeasure.findFirst({ where: { id: input.baseUnitId, tenantId: ctx.tenantId }, select: { id: true } }))) throw new AppError("NOT_FOUND", "Unit not found");
+}
+
+/** Price edits only affect NEW orders: completed lines keep their snapshot (immutable). */
+export async function saveProduct(ctx: BackOfficeContext, input: ProductInput, productId?: string) {
+  requirePermission(ctx, "catalog.manage");
+  await assertCatalogRefs(ctx, input);
+  const data = {
+    name: input.name.trim(),
+    sku: input.sku.trim().toUpperCase(),
+    barcode: input.barcode?.trim() || null,
+    price: input.price,
+    cost: input.cost || null,
+    categoryId: input.categoryId || null,
+    baseUnitId: input.baseUnitId,
+    taxType: input.taxType,
+    scPwdEligible: input.scPwdEligible,
+    isSellable: input.isSellable,
+    trackStock: input.trackStock,
+    isActive: input.isActive,
+  };
+  try {
+    return await prisma.$transaction(async (tx) => {
+      let id = productId;
+      if (id) {
+        const res = await tx.product.updateMany({ where: { id, tenantId: ctx.tenantId }, data });
+        if (res.count === 0) throw new AppError("NOT_FOUND", "Product not found");
+      } else {
+        id = (await tx.product.create({ data: { ...data, tenantId: ctx.tenantId }, select: { id: true } })).id;
+      }
+      await logActivity(tx, { ...auditFrom(ctx), actionType: "SETTINGS_UPDATED", entityType: "Product", entityId: id, metadata: { catalog: productId ? "product_updated" : "product_created", name: data.name, price: data.price } });
+      return { id };
+    });
+  } catch (e) {
+    if ((e as { code?: string }).code === "P2002") throw new AppError("CONFLICT", "That SKU or barcode is already used by another product");
+    throw e;
+  }
+}
+
+export async function createCategory(ctx: BackOfficeContext, name: string) {
+  requirePermission(ctx, "catalog.manage");
+  const n = name.trim();
+  const exists = await prisma.category.findFirst({ where: { tenantId: ctx.tenantId, name: { equals: n, mode: "insensitive" }, parentId: null }, select: { id: true } });
+  if (exists) return exists;
+  return prisma.category.create({ data: { tenantId: ctx.tenantId, name: n }, select: { id: true } });
+}
