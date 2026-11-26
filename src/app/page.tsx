@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RevealOnScroll } from "@/components/landing/reveal";
 import { MODULES, PLANS, type ModuleKey, type Plan } from "@/domain/modules/catalog";
 
 export const metadata: Metadata = {
@@ -85,6 +86,7 @@ const pillLime = "inline-flex h-10 items-center justify-center rounded-full bg-c
 export default function LandingPage() {
   return (
     <div className="bg-orbit min-h-dvh">
+      <RevealOnScroll />
       {/* ---------------- nav ---------------- */}
       <header className="glass sticky top-0 z-30 border-b border-border/60">
         <nav className={`${container} flex h-16 items-center gap-6`} aria-label="Main">
@@ -112,19 +114,19 @@ export default function LandingPage() {
       <main>
         {/* ---------------- hero ---------------- */}
         <section className={`${container} flex flex-col items-center pt-16 text-center sm:pt-24`}>
-          <p className="glow-lime inline-flex items-center gap-2 rounded-full bg-charge/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-charge">
-            <span className="size-1.5 rounded-full bg-charge" aria-hidden /> Register online · works offline
+          <p className="anim-fade-up glow-lime inline-flex items-center gap-2 rounded-full bg-charge/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-charge">
+            <span className="anim-pulse-dot size-1.5 rounded-full bg-charge" aria-hidden /> Register online · works offline
           </p>
-          <h1 className="mt-8 text-5xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-7xl lg:text-8xl">
+          <h1 style={{ animationDelay: "120ms" }} className="anim-fade-up mt-8 text-5xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-7xl lg:text-8xl">
             Every sale, shift, and ledger
             <br />
             <span className="text-muted-foreground/70">in one </span>
-            <span className="text-gradient-lime">tally.</span>
+            <span className="text-gradient-lime anim-pan">tally.</span>
           </h1>
-          <p className="mt-8 max-w-xl text-lg text-muted-foreground">
+          <p style={{ animationDelay: "260ms" }} className="anim-fade-up mt-8 max-w-xl text-lg text-muted-foreground">
             Tallyo is one cloud register for cafés, restaurants, shops and services. VAT and SC/PWD done right, QR Ph payments, stock, shifts and staff, on any tablet or PC.
           </p>
-          <div className="mt-10 flex flex-wrap justify-center gap-3">
+          <div style={{ animationDelay: "380ms" }} className="anim-fade-up mt-10 flex flex-wrap justify-center gap-3">
             <Link href="/signup" className={pillWhite}>
               Start selling <ArrowUpRight className="size-4" aria-hidden />
             </Link>
@@ -139,7 +141,7 @@ export default function LandingPage() {
         </section>
 
         {/* ---------------- stats ---------------- */}
-        <section className={`${container} mt-20 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-4`}>
+        <section className={`${container} reveal mt-20 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-4`}>
           {[
             ["12%", "VAT, inclusive or exclusive"],
             ["20%", "SC/PWD with VAT exemption"],
@@ -158,7 +160,7 @@ export default function LandingPage() {
           <SectionTitle eyebrow="Features" title="Everything the counter needs." muted="Nothing it doesn't." />
           <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {FEATURES.map((f) => (
-              <li key={f.title} className="group rounded-2xl border border-border bg-card/70 p-6 transition-colors duration-200 hover:border-charge/40">
+              <li key={f.title} className="reveal lift group rounded-2xl border border-border bg-card/70 p-6">
                 <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-muted text-charge">
                   <f.icon className="size-5" aria-hidden />
                 </span>
@@ -174,7 +176,7 @@ export default function LandingPage() {
           <SectionTitle eyebrow="Businesses" title="One system." muted="Set up for yours." />
           <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {BUSINESSES.map((b) => (
-              <li key={b.name} className="flex gap-4 rounded-2xl border border-border bg-card/70 p-6">
+              <li key={b.name} className="reveal lift flex gap-4 rounded-2xl border border-border bg-card/70 p-6">
                 <b.icon className="size-6 shrink-0 text-charge" aria-hidden />
                 <div>
                   <h3 className="font-semibold tracking-tight">{b.name}</h3>
@@ -194,7 +196,7 @@ export default function LandingPage() {
               const { included, addons } = availabilityFor(plan);
               const price = PLAN_PRICE[plan];
               return (
-                <li key={plan} className={`relative flex flex-col rounded-2xl border p-6 ${copy.highlight ? "glow-lime border-charge/50 bg-charge/[0.04]" : "border-border bg-card/70"}`}>
+                <li key={plan} className={`reveal lift relative flex flex-col rounded-2xl border p-6 ${copy.highlight ? "glow-lime border-charge/50 bg-charge/[0.04]" : "border-border bg-card/70"}`}>
                   {copy.highlight ? <span className="absolute -top-3 left-6 rounded-full bg-charge px-3 py-0.5 text-xs font-semibold text-charge-foreground">Most popular</span> : null}
                   <h3 className="text-lg font-semibold tracking-tight">{copy.name}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">{copy.tagline}</p>
@@ -243,8 +245,8 @@ export default function LandingPage() {
 
         {/* ---------------- CTA ---------------- */}
         <section className={`${container} pb-24`}>
-          <div className="relative overflow-hidden rounded-3xl border border-border bg-card px-8 py-16 text-center">
-            <div className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-48 w-2/3 rounded-full bg-charge/20 blur-3xl" aria-hidden />
+          <div className="reveal relative overflow-hidden rounded-3xl border border-border bg-card px-8 py-16 text-center">
+            <div className="anim-glow pointer-events-none absolute inset-x-0 -top-24 mx-auto h-48 w-2/3 rounded-full bg-charge/20 blur-3xl" aria-hidden />
             <h2 className="relative text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">
               Ready for a <span className="text-gradient-lime">faster counter?</span>
             </h2>
@@ -278,7 +280,7 @@ export default function LandingPage() {
 
 function SectionTitle({ eyebrow, title, muted }: { eyebrow: string; title: string; muted?: string }) {
   return (
-    <div className="text-center">
+    <div className="reveal text-center">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-charge">{eyebrow}</p>
       <h2 className="mt-4 text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">
         {title} {muted ? <span className="text-muted-foreground/70">{muted}</span> : null}
@@ -291,9 +293,10 @@ function SectionTitle({ eyebrow, title, muted }: { eyebrow: string; title: strin
 function DashboardMockup() {
   const bars = [38, 52, 44, 61, 57, 72, 66, 80, 74, 91, 84, 96];
   return (
-    <div aria-hidden className="relative mt-20 w-full max-w-5xl select-none">
-      <div className="pointer-events-none absolute inset-x-10 -top-10 h-40 rounded-full bg-charge/10 blur-3xl" />
-      <div className="glass relative flex gap-4 rounded-2xl border border-border p-4 text-left shadow-2xl">
+    <div aria-hidden style={{ animationDelay: "520ms" }} className="anim-fade-up relative mt-20 w-full max-w-5xl select-none">
+      <div className="anim-glow pointer-events-none absolute inset-x-10 -top-10 h-40 rounded-full bg-charge/10 blur-3xl" />
+      <div className="anim-float glass relative flex gap-4 rounded-2xl border border-border p-4 text-left shadow-2xl">
+        <span className="sweep" />
         <div className="hidden flex-col gap-3 sm:flex">
           {[Home, LineChart, Users, Boxes].map((I, i) => (
             <span key={i} className={`flex size-9 items-center justify-center rounded-lg border ${i === 0 ? "border-charge/50 bg-charge/10 text-charge" : "border-border text-muted-foreground"}`}>
@@ -316,7 +319,7 @@ function DashboardMockup() {
               <p className="text-xs text-muted-foreground">Sales by hour</p>
               <div className="mt-4 flex h-28 items-end gap-1.5">
                 {bars.map((h, i) => (
-                  <span key={i} className={`flex-1 rounded-t ${i === bars.length - 1 ? "bg-charge" : "bg-charge/25"}`} style={{ height: `${h}%` }} />
+                  <span key={i} className={`anim-bar flex-1 rounded-t ${i === bars.length - 1 ? "bg-charge" : "bg-charge/25"}`} style={{ height: `${h}%`, animationDelay: `${800 + i * 60}ms` }} />
                 ))}
               </div>
             </div>
