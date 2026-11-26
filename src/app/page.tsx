@@ -28,8 +28,8 @@ import Link from "next/link";
 import { MODULES, PLANS, type ModuleKey, type Plan } from "@/domain/modules/catalog";
 
 export const metadata: Metadata = {
-  title: "Integrated POS · The point of sale for Philippine businesses",
-  description: "Cloud POS for cafés, restaurants, retail and services: VAT and SC/PWD done right, QR Ph payments, inventory, shifts and offline selling.",
+  title: "Tallyo · Every sale, shift, and ledger in one tally.",
+  description: "Tallyo: every sale, shift, and ledger in one tally. Cloud POS for cafés, restaurants, retail and services: VAT and SC/PWD done right, QR Ph payments, inventory, shifts and offline selling.",
 };
 
 /** Monthly prices are not decided yet (docs/Modules & Plans.md). null renders "Coming soon". */
@@ -90,7 +90,7 @@ export default function LandingPage() {
         <nav className={`${container} flex h-16 items-center gap-6`} aria-label="Main">
           <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
             <span className="size-2 rounded-full bg-charge shadow-[0_0_10px_#a3e635]" aria-hidden />
-            INTEGRATED POS
+            TALLYO
           </Link>
           <div className="mx-auto hidden items-center gap-8 text-sm text-muted-foreground md:flex">
             <a href="#features" className="hover:text-foreground">Features</a>
@@ -116,12 +116,13 @@ export default function LandingPage() {
             <span className="size-1.5 rounded-full bg-charge" aria-hidden /> Register online · works offline
           </p>
           <h1 className="mt-8 text-5xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-7xl lg:text-8xl">
-            Point of Sale, <span className="text-gradient-lime">Simplified.</span>
+            Every sale, shift, and ledger
             <br />
-            <span className="text-muted-foreground/70">Built for PH.</span>
+            <span className="text-muted-foreground/70">in one </span>
+            <span className="text-gradient-lime">tally.</span>
           </h1>
           <p className="mt-8 max-w-xl text-lg text-muted-foreground">
-            One cloud register for cafés, restaurants, shops and services. VAT and SC/PWD done right, QR Ph payments, stock, shifts and staff, on any tablet or PC.
+            Tallyo is one cloud register for cafés, restaurants, shops and services. VAT and SC/PWD done right, QR Ph payments, stock, shifts and staff, on any tablet or PC.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-3">
             <Link href="/admin" className={pillWhite}>
@@ -263,7 +264,7 @@ export default function LandingPage() {
       <footer className="border-t border-border">
         <div className={`${container} flex flex-col gap-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between`}>
           <p className="flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-charge" aria-hidden /> © {new Date().getFullYear()} Integrated POS · Not yet BIR-accredited
+            <span className="size-1.5 rounded-full bg-charge" aria-hidden /> © {new Date().getFullYear()} Tallyo · Every sale, shift, and ledger in one tally.
           </p>
           <div className="flex gap-6">
             <Link href="/pos" className="hover:text-foreground">Register</Link>

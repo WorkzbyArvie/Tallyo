@@ -7,7 +7,7 @@ import { optionalAdminContext } from "@/server/admin";
 import { prisma } from "@/server/db";
 import { enabledModules } from "@/server/services/modules";
 
-export const metadata: Metadata = { title: "Back office · Integrated POS" };
+export const metadata: Metadata = { title: "Back office · Tallyo" };
 export const dynamic = "force-dynamic";
 
 const NAV: { href: string; perm: Permission; module?: string }[] = [

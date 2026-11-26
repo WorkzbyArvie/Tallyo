@@ -40,8 +40,12 @@ export function LoginForm({ devMode }: { devMode: boolean }) {
       >
         <Store className="size-10" aria-hidden />
         <div>
-          <h1 className="font-heading text-2xl font-semibold">Back office</h1>
-          <p className="mt-1 text-muted-foreground">Sign in as the owner or a manager.</p>
+          <p className="flex items-center gap-2 text-sm font-semibold tracking-tight">
+            <span className="size-2 rounded-full bg-charge shadow-[0_0_10px_#a3e635]" aria-hidden />
+            TALLYO
+          </p>
+          <h1 className="mt-3 font-heading text-2xl font-semibold">Back office</h1>
+          <p className="mt-1 text-muted-foreground">Every sale, shift, and ledger in one tally. Sign in as the owner or a manager.</p>
         </div>
         {devMode ? (
           <p className="rounded-lg bg-warning-surface p-3 text-sm font-semibold text-warning">

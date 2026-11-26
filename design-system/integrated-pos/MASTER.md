@@ -1,4 +1,4 @@
-# Integrated POS — Design System (MASTER)
+# Tallyo — Design System (MASTER)
 
 Source of truth for every screen. **Direction: "Orbit"**, an OLED-dark SaaS look with a neon-lime accent, chosen by the owner from a reference template. It was checked with the ui-ux-pro-max skill (style match: *Dark Mode (OLED)*: deep black, minimal glow, text ≥ 7:1, visible focus). Only the visual language is borrowed; all names and copy are our own.
 

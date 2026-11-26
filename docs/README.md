@@ -1,11 +1,11 @@
 ---
-title: Integrated POS — Architecture Vault
+title: Tallyo — Architecture Vault
 tags:
   - moc
   - architecture
 ---
 
-# Integrated POS — Architecture Vault
+# Tallyo — Architecture Vault
 
 Open this `docs/` folder as an Obsidian vault. Start here.
 

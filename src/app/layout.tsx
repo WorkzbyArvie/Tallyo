@@ -7,8 +7,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Integrated POS",
-  description: "Multi-tenant point of sale",
+  title: "Tallyo",
+  description: "Every sale, shift, and ledger in one tally.",
 };
 
 export const viewport: Viewport = {
