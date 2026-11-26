@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, CheckCircle2, Landmark, Loader2, QrCode, WifiOff } from "lucide-react";
+import { Banknote, CheckCircle2, Landmark, Loader2, Printer, QrCode, WifiOff } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -32,6 +32,7 @@ export function PaymentDialog({
   modules,
   online,
   onOrder,
+  onPrint,
   onFinished,
   onClose,
 }: {
@@ -39,6 +40,7 @@ export function PaymentDialog({
   modules: string[];
   online: boolean;
   onOrder: (o: OrderDto) => void;
+  onPrint: () => Promise<void>;
   onFinished: () => void;
   onClose: () => void;
 }) {
@@ -161,9 +163,14 @@ export function PaymentDialog({
               <p className="font-heading text-2xl font-semibold">Paid in full</p>
             )}
             <p className="text-muted-foreground">Receipt no. {order.receiptNumber}</p>
-            <Button variant="charge" size="xl" className="mt-2 w-full max-w-sm" onClick={onFinished} autoFocus>
-              New sale
-            </Button>
+            <div className="mt-2 flex w-full max-w-sm flex-col gap-2">
+              <Button variant="charge" size="xl" onClick={onFinished} autoFocus>
+                New sale
+              </Button>
+              <Button size="lg" onClick={() => void onPrint()}>
+                <Printer aria-hidden /> Print receipt
+              </Button>
+            </div>
           </div>
         ) : (
           <div className="flex flex-col gap-5">

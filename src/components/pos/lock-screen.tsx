@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { api, ApiError } from "./api";
+import { checkPinOffline, rememberPin } from "./offline/verifier";
 import { PinPad } from "./pin-pad";
 import { useToast } from "./toast";
 import type { Bootstrap, SessionStaff, StaffSummary } from "./types";
@@ -22,7 +23,18 @@ const ATTENDANCE_ACTIONS: { mode: Exclude<Mode, "signin">; label: string; icon: 
  * Locked state of the register: pick yourself, enter PIN. Attendance punches happen here
  * too (each punch is verified by the staff member's own PIN, no session is opened).
  */
-export function LockScreen({ boot, online, onUnlocked }: { boot: Bootstrap; online: boolean; onUnlocked: (s: SessionStaff) => void }) {
+export function LockScreen({
+  boot,
+  online,
+  sessionHolder,
+  onUnlocked,
+}: {
+  boot: Bootstrap;
+  online: boolean;
+  /** Staff member still holding the server session on this device (offline unlock). */
+  sessionHolder: SessionStaff | null;
+  onUnlocked: (s: SessionStaff) => void;
+}) {
   const toast = useToast();
   const [selected, setSelected] = useState<StaffSummary | null>(null);
   const [mode, setMode] = useState<Mode>("signin");
@@ -43,8 +55,20 @@ export function LockScreen({ boot, online, onUnlocked }: { boot: Bootstrap; onli
     setBusy(true);
     setError(null);
     try {
+      if (!online) {
+        // Offline: only the cashier who still holds this register's session can unlock,
+        // verified against the PIN verifier saved on this device at their last sign-in.
+        if (mode !== "signin") throw new ApiError("NETWORK", "Clock-in and breaks need a connection. Try again when online.", 0);
+        if (!sessionHolder || sessionHolder.id !== selected.id) {
+          throw new ApiError("NETWORK", sessionHolder ? `Offline: only ${sessionHolder.displayName} can unlock until the connection returns.` : "Offline: signing in needs a connection.", 0);
+        }
+        if (!(await checkPinOffline(selected.id, pin))) throw new ApiError("UNAUTHENTICATED", "Incorrect PIN", 401);
+        onUnlocked(sessionHolder);
+        return;
+      }
       if (mode === "signin") {
         const res = await api<{ staff: SessionStaff }>("/api/pos/session", { body: { staffId: selected.id, pin } });
+        await rememberPin(res.staff.id, pin).catch(() => undefined);
         onUnlocked(res.staff);
         return;
       }
@@ -58,6 +82,7 @@ export function LockScreen({ boot, online, onUnlocked }: { boot: Bootstrap; onli
         if (e.code === "LOCKED" && typeof e.details?.lockedUntil === "string") {
           setError(`Too many wrong PINs. Try again at ${new Date(e.details.lockedUntil).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}.`);
         } else if (e.code === "UNAUTHENTICATED") setError("Incorrect PIN");
+        else if (e.code === "NETWORK" && e.message === "No connection to the server") setError("No connection. Check the network and try again.");
         else setError(e.message);
       } else setError("Something went wrong. Try again.");
     } finally {
@@ -81,6 +106,11 @@ export function LockScreen({ boot, online, onUnlocked }: { boot: Bootstrap; onli
         {!selected ? (
           <>
             <h1 className="font-heading text-3xl font-semibold">Who&apos;s on the register?</h1>
+            {!online ? (
+              <p className="rounded-lg bg-warning-surface px-4 py-2 text-center font-semibold text-warning">
+                {sessionHolder ? `Offline. ${sessionHolder.displayName} can unlock and keep selling (cash).` : "Offline. Signing in needs a connection."}
+              </p>
+            ) : null}
             {boot.staff.length === 0 ? (
               <p className="text-muted-foreground">No staff with a PIN are assigned to this branch.</p>
             ) : (

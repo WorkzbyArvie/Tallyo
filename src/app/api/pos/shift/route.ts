@@ -1,14 +1,14 @@
 import { closeShiftSchema, cashMovementSchema, openShiftSchema } from "@/server/api/schemas";
 import { AppError } from "@/server/errors";
 import { parseBody, route, staffContext } from "@/server/http";
-import { closeShift, currentShift, generateXReading, openShift, recordCashMovement } from "@/server/services/shifts";
+import { closeShift, currentShift, generateXReading, generateZReading, openShift, recordCashMovement } from "@/server/services/shifts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const GET = route(async () => ({ shift: await currentShift(await staffContext()) }));
 
-/** POST /api/pos/shift?action=open|close|cash|x-reading */
+/** POST /api/pos/shift?action=open|close|cash|x-reading|z-reading */
 export const POST = route(async (req) => {
   const ctx = await staffContext();
   const action = new URL(req.url).searchParams.get("action");
@@ -25,6 +25,8 @@ export const POST = route(async (req) => {
     }
     case "x-reading":
       return generateXReading(ctx);
+    case "z-reading":
+      return generateZReading(ctx);
     default:
       throw new AppError("BAD_REQUEST", "Unknown shift action");
   }

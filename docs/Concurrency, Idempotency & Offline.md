@@ -53,10 +53,12 @@ sequenceDiagram
 - Webhook dedupe uses `@@unique([provider, providerEventId])`.
 - A webhook that arrives **after** the POS timed out (`EXPIRED`/`CANCELLED`) with a captured charge still records the capture and flags it for automatic refund or manager review. Money is never ignored.
 
-## Offline (Phase 5)
+## Offline (Phase 5, built)
 
-- **Allowed offline:** cash sales, manual transfer logging, receipt printing, attendance punches, parked orders.
-- **Blocked offline:** creating gateway payment intents, because no QR can be issued.
-- The outbox in IndexedDB is replayed **in FIFO order per terminal**, with exponential backoff and jitter. Each item is idempotent, so replays are safe.
-- **Receipt numbers for offline sales** are assigned by the server at sync time. Until then the receipt prints a provisional local number. ==This needs your decision in Phase 5==, because BIR expects the OR at the point of sale.
-- Server-side conflicts during replay (for example, stock went negative) are accepted for sales that already happened, because the goods physically left. They are flagged in the activity log for review rather than rejected.
+- **Allowed offline:** cash sales paid in full, receipt printing (marked OFFLINE SALE with an `OFF-xxxxxxxx` reference), drawer kick.
+- **Blocked offline:** QR/gateway and bank payments, price overrides, anything that needs a manager PIN or discount permission the cashier lacks, serial-numbered items, resuming saved orders, opening, closing or reading a shift, refunds, voids, and clock-in.
+- **Storage:** IndexedDB holds the last bootstrap (catalog, staff list, settings, open shift), the signed-in cashier, and the outbox. A network-first service worker (`public/sw.js`) keeps the `/pos` shell loadable after a reload.
+- **Replay:** the outbox is sent in FIFO order, single-flight: on reconnect, every 30 s, before an online lock, or with *Send now*. Each sale carries two idempotency keys (create order, cash payment), so a replay never duplicates. Network, 5xx and expired-session errors leave the entry pending. Other 4xx answers mark it *failed*, with Retry or Remove for a manager. If a price changed in the meantime the sale stays partly paid and is marked *review*.
+- **Stock:** replayed sales may take stock negative (`offline: true` plus the OFFLINE_MODE module), because the goods already left.
+- **Attribution:** while offline, only the cashier who holds the server session can unlock. They use a device-local PBKDF2 PIN verifier saved at their last online sign-in. A lock while offline keeps the server session so the sales sync under the right person. The order note also records `Offline sale OFF-… by <name>`.
+- **Receipt numbers (decision made, change if your accountant disagrees):** offline sales get **no** official receipt number on the device. The server assigns the next gap-free per-terminal number at sync. The printed slip shows the offline reference and says the number is assigned on reconnect. This keeps the BIR sequence strictly sequential and gap-free across terminals and devices. The alternative, pre-allocated number blocks per device, risks gaps and duplicates.

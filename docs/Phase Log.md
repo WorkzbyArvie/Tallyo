@@ -25,7 +25,7 @@ tags:
 **Open decisions for you**
 - [[Modules & Plans]]: approve the plan matrix.
 - [[Money, Tax & Rounding#Senior Citizen / PWD (RA 9994 / RA 10754)]]: confirm the proportional method with your accountant.
-- [[Concurrency, Idempotency & Offline#Offline (Phase 5)]]: decide how receipt numbers work for offline sales.
+- ~~Offline receipt numbers~~: decided in Phase 5 (assigned at sync), see [[Concurrency, Idempotency & Offline]].
 
 ## Phase 2: Core services (2026-11-25)
 
@@ -100,3 +100,49 @@ tags:
 - Refund UI on the register (needs an order-history screen). This is Phase 4 back-office; the API already exists.
 - Receipt printing and drawer kick (Phase 5).
 - Offline selling (Phase 5). The register blocks Charge while offline instead of failing midway.
+
+## Phase 4: Back office (2026-11-26)
+
+**Delivered** (`/admin`)
+- **Sign-in:** the server exchanges email and password with Supabase Auth (password grant), then issues its own HMAC-signed httpOnly cookie (8 h). The role is re-read on every request. Local demo only: the owner PIN stands in for the password.
+- **Dashboard:** net sales, transactions, average ticket, VAT, discounts, refunds, voids, payment methods, best sellers, open shifts, low stock and failed gateway refunds.
+- **Orders:** filter by day and status, search by receipt or order number. The detail page shows lines, overrides, discounts, payments, refunds and void info.
+- **Inventory:** on-hand per branch, an append-only ledger, and restock, spoilage or count adjustments (idempotent). Reorder points can be set per item.
+- **Shifts & readings:** X and Z readings with the grand total, and shifts with over/short (shown only with `shift.view_expected_cash`).
+- **Staff:**
+  - Add staff, change role, branches or status, reset a PIN, unlock a locked PIN.
+  - Nobody can assign a role with more access than their own, edit someone above them, or suspend or demote themselves.
+  - PINs are never logged.
+- **Attendance** (per-staff totals) and the **activity log** (filter by type, staff, day; sensitive actions highlighted).
+- **Terminals:** add a register (token shown once, with one-click "use this browser as the register"), revoke, and see last seen, receipt counter, Z count and grand total.
+- **Modules:** a switchboard with plan entitlement, dependencies and optimistic versioning. Turning a module off is non-destructive.
+- **Settings:** business name and TIN, receipt header and footer, auto-lock, PIN lockout, blind close, negative stock. PayMongo keys are encrypted on save and never returned; the webhook URL is shown for copying.
+- **Register additions:** order history (today and yesterday, or a search) with reprint and **refund** (pick quantities, reason, restock; the manager PIN appears if needed; the result shows how the money goes back), and a **Z reading** button once the shift is closed.
+
+## Phase 5: Hardware & offline (2026-11-26)
+
+**Delivered**
+- **Printing:** one receipt model rendered both to ESC/POS (WebUSB or Web Serial; 58/80 mm; bold, double size, cut) and to an HTML print-dialog fallback.
+  - The receipt carries BIR fields (TIN, receipt number, VAT breakdown, SC/PWD name, ID and signature, sold-to lines) and the "not valid for claim of input tax" disclaimer, because the system is not accredited.
+  - Kitchen tickets (Kitchen module), reprints, and auto-print.
+  - Drawer kick on cash sales, No sale and cash refunds.
+  - Printer settings are saved per device.
+- **Offline selling:** see [[Concurrency, Idempotency & Offline#Offline (Phase 5, built)]].
+
+**Verified**
+- `tsc` is clean, **83 tests** pass (13 new: receipt layout and ESC/POS bytes; back-office services end to end on Postgres), and `next build` succeeds.
+- A live HTTP smoke test against the dev server confirmed:
+  - Admin redirect and login, including a wrong password.
+  - All 10 admin pages render with no error markers.
+  - Terminal create and duplicate-code 409; staff create; module toggle; settings save.
+  - The gateway key prefix is validated and secrets are never echoed.
+  - Cross-origin requests are blocked.
+  - One-click pairing works. Sell, refund (cash tender ₱95), Z reading blocked while open and then #1 after close.
+  - An offline replay with the same keys twice produced one order and one receipt number.
+  - Activity log, and sign-out.
+  - One bug was found and fixed: order history returned BigInt values the JSON response could not encode.
+
+**Not verified (needs you)**
+- Visual and touch QA in a real browser, and real printers and drawers: the WebUSB/Serial byte stream is tested, but not against a physical device.
+- Real Supabase Auth login: it is coded against the documented password-grant endpoint but has not been called.
+- Offline mode in a browser: toggle DevTools → Network → Offline on `/pos`.

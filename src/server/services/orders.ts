@@ -8,7 +8,7 @@ import { auditFrom, logActivity } from "../audit";
 import { dec, money, type OverrideInput, type StaffContext } from "../context";
 import { prisma, TX_OPTS, type Tx } from "../db";
 import { AppError } from "../errors";
-import { assertUuid, toJsonSafe, withIdempotency } from "../idempotency";
+import { assertUuid, serialize, toJsonSafe, withIdempotency } from "../idempotency";
 import { log } from "../log";
 import type { GatewayMethod } from "../payments/gateway";
 import { authorize } from "./auth";
@@ -228,6 +228,26 @@ export async function listParkedOrders(ctx: StaffContext) {
     take: 100,
     select: { id: true, orderNumber: true, status: true, totalAmount: true, amountPaid: true, tableId: true, createdAt: true, version: true },
   });
+}
+
+/** Register "Order history": finished orders at this branch (today, or a search across days). */
+export async function listOrderHistory(ctx: StaffContext, q?: string | null) {
+  const term = q?.trim();
+  const since = new Date(Date.now() - 36 * 3600_000);
+  const rows = await prisma.order.findMany({
+    where: {
+      tenantId: ctx.tenantId,
+      branchId: ctx.branchId,
+      status: { in: ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED", "VOIDED"] },
+      ...(term
+        ? { OR: [{ orderNumber: { contains: term, mode: "insensitive" as const } }, ...(/^\d{1,15}$/.test(term) ? [{ receiptNumber: BigInt(term) }] : [])] }
+        : { createdAt: { gte: since } }),
+    },
+    orderBy: { createdAt: "desc" },
+    take: 60,
+    select: { id: true, orderNumber: true, receiptNumber: true, status: true, totalAmount: true, amountRefunded: true, createdAt: true, completedAt: true, terminalId: true },
+  });
+  return serialize(rows); // BigInt receipt numbers / Decimals -> strings for JSON
 }
 
 // ---------------------------------------------------------------------------
@@ -810,10 +830,17 @@ export async function refundOrder(
       entityId: refund.id,
       metadata: { orderId: order.id, amount: money(total), tenders: tenders.map((t) => ({ method: t.payment.method, amount: money(t.amount) })), restock: input.restock },
     });
-    return { refundId: refund.id, refundNumber: seq!.lastRefundNumber.toString(), amount: money(total), status: refund.status, pendingGatewayTenders: refund.tenders.filter((t) => t.status === "PENDING").map((t) => t.id) };
+    return {
+      refundId: refund.id,
+      refundNumber: seq!.lastRefundNumber.toString(),
+      amount: money(total),
+      status: refund.status,
+      tenders: refund.tenders.map((t) => ({ method: t.method, amount: dec(t.amount).toFixed(2), status: t.status })),
+      pendingGatewayTenders: refund.tenders.filter((t) => t.status === "PENDING").map((t) => t.id),
+    };
   });
 
-  const out = result as { refundId: string; refundNumber: string; amount: string; status: string; pendingGatewayTenders: string[] };
+  const out = result as { refundId: string; refundNumber: string; amount: string; status: string; tenders: { method: string; amount: string; status: string }[]; pendingGatewayTenders: string[] };
   // Gateway refunds happen after commit (network). Failures leave the tender PENDING/FAILED for retry.
   for (const tenderId of out.pendingGatewayTenders) await processGatewayRefundTender(ctx.tenantId, tenderId, deps).catch(() => undefined);
   return out;

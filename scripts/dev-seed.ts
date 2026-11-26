@@ -72,6 +72,10 @@ async function main() {
   // Manual-transfer payments are handy in a demo; Café preset leaves them off.
   await prisma.tenantModuleConfig.update({ where: { tenantId_moduleKey: { tenantId: t, moduleKey: "MANUAL_DIGITAL_PAYMENTS" } }, data: { enabled: true } });
   await prisma.tenantModuleConfig.update({ where: { tenantId_moduleKey: { tenantId: t, moduleKey: "BARCODE_SCAN" } }, data: { enabled: true } });
+  // Offline selling is part of the café preset; make sure it is on for the demo.
+  await prisma.tenantModuleConfig.updateMany({ where: { tenantId: t, moduleKey: "OFFLINE_MODE" }, data: { enabled: true } });
+  await prisma.tenantSettings.update({ where: { tenantId: t }, data: { receiptHeader: "123 Ayala Ave, Makati City\nTel 0917 000 0000", receiptFooter: "Salamat po! Come again." } });
+  await prisma.tenant.update({ where: { id: t }, data: { tin: "000-123-456-00000" } });
 
   const pepper = Buffer.from(env.PIN_PEPPER, "base64");
   const role = async (name: string) => (await prisma.role.findFirstOrThrow({ where: { tenantId: t, name } })).id;
@@ -152,6 +156,13 @@ async function main() {
     await adjustStock(ownerCtx, { idempotencyKey: crypto.randomUUID(), productId: p.id, type: "RESTOCK", quantity: "40", reasonCode: "OPENING" });
   }
 
+  // Reorder points so the dashboard's low-stock card has something to show.
+  const reorder = async (productId: string, point: string) =>
+    prisma.stockLevel.update({ where: { branchId_productId: { branchId: r.branchId, productId } }, data: { reorderPoint: point } });
+  await reorder(beans.id, "1500");
+  await reorder(milk.id, "3000");
+  await reorder(oat.id, "3500"); // already below: shows as low stock
+
   await prisma.$disconnect();
   await pg.close();
 
@@ -164,6 +175,9 @@ Demo database ready in ${DIR}/  (secrets in ${ENV_FILE})
      ${token}
 
   Staff PINs:  Ana (Owner) 246810   ·   Carla (Manager) 8642   ·   Ben (Cashier) 1357
+
+  Back office: http://localhost:3000/admin
+               email owner@demo.local, password = Ana's PIN 246810 (demo only)
   Barcodes to try in Scan mode: 4800000000031 (Croissant), 9789710000016 (VAT-exempt book)
 `);
 }

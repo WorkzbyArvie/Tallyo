@@ -8,8 +8,8 @@ import { Field } from "@/components/ui/field";
 import { api, ApiError } from "@/components/pos/api";
 
 /**
- * One-time device pairing: paste the device token the owner generated for this register.
- * (Phase 4 adds one-click pairing from the back-office while signed in as owner.)
+ * One-time device pairing: paste the device token the owner generated for this register
+ * (Back office → Terminals). On the device itself the owner can also pair in one click there.
  */
 export default function SetupPage() {
   const router = useRouter();

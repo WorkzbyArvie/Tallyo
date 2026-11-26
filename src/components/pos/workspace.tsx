@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowDownUp, ClipboardList, DoorOpen, FileBarChart, Lock, LogOut, PackageOpen, Wifi, WifiOff } from "lucide-react";
-import { useCallback, useMemo, useReducer, useState } from "react";
+import { ArrowDownUp, ClipboardList, CloudUpload, DoorOpen, FileBarChart, FileCheck2, History, Lock, LogOut, PackageOpen, Printer, Wifi, WifiOff } from "lucide-react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Dec } from "@/domain/money/decimal";
@@ -13,9 +13,15 @@ import { CartPanel } from "./cart-panel";
 import { cartReducer, emptyCart, previewTotals, toCartPayload, type CartLine, type CartState } from "./cart-store";
 import { useBarcodeWedge } from "./hooks";
 import { ModifierDialog } from "./modifier-dialog";
+import { OfflineChargeDialog, offlineBlocker, SyncDialog, useOutbox } from "./offline/offline-dialogs";
 import { OpenOrdersDialog } from "./open-orders-dialog";
+import { OrderHistoryDialog } from "./order-history-dialog";
 import { useOverride } from "./override";
 import { PaymentDialog } from "./payment-dialog";
+import { loadPrinterConfig } from "./printing/printer";
+import { PrinterDialog } from "./printing/printer-dialog";
+import type { ReceiptOrder } from "./printing/receipt";
+import { usePrinting } from "./printing/use-printing";
 import { CashMovementDialog, CloseShiftDialog, OpenShiftDialog } from "./shift-dialogs";
 import { useToast } from "./toast";
 import type { Bootstrap, OrderDto, OrderType, Product, SessionStaff } from "./types";
@@ -91,10 +97,13 @@ export function Workspace({
   const [mode, setMode] = useState<"grid" | "scan">(boot.modules.includes("BARCODE_SCAN") && boot.settings.posLayout.defaultMode === "scan" ? "scan" : "grid");
   const [modProduct, setModProduct] = useState<Product | null>(null);
   const [editKey, setEditKey] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<null | "discount" | "scpwd" | "openShift" | "closeShift" | "cash" | "orders" | "xreading">(null);
+  const [dialog, setDialog] = useState<null | "discount" | "scpwd" | "openShift" | "closeShift" | "cash" | "orders" | "xreading" | "zreading" | "history" | "printer" | "sync" | "offlineCharge">(null);
   const [payOrder, setPayOrder] = useState<OrderDto | null>(null);
   const [busy, setBusy] = useState(false);
   const [xReading, setXReading] = useState<Record<string, unknown> | null>(null);
+  const [zReading, setZReading] = useState<Record<string, unknown> | null>(null);
+  const { printReceipt, openDrawer } = usePrinting(boot, staff.displayName);
+  const outbox = useOutbox();
 
   const totals = useMemo(() => previewTotals(cart, boot.settings), [cart, boot.settings]);
   const shiftsOn = boot.modules.includes("SHIFT_MANAGEMENT");
@@ -102,7 +111,20 @@ export function Workspace({
   const vatPct = `${new Dec(boot.settings.vatRate).times(100).toString()}%`;
   const vatLabel = boot.tenant.vatRegistered ? (boot.settings.priceMode === "VAT_INCLUSIVE" ? `VAT (${vatPct}) included` : `VAT (${vatPct})`) : "Non-VAT";
 
-  const chargeBlockedReason = !online ? "You're offline. Reconnect to charge (offline sales arrive in a later update)." : shiftsOn && !boot.shift ? "Open a shift before charging." : null;
+  const chargeBlockedReason = !online ? offlineBlocker(cart, boot, staff) : shiftsOn && !boot.shift ? "Open a shift before charging." : null;
+
+  // Completed sale: print (if auto-print is on) and open the drawer for cash, once per order.
+  const handled = useRef(new Set<string>());
+  useEffect(() => {
+    if (!payOrder || payOrder.status !== "COMPLETED" || handled.current.has(payOrder.id)) return;
+    handled.current.add(payOrder.id);
+    const o = payOrder as unknown as ReceiptOrder;
+    void (async () => {
+      await printReceipt(o, { auto: true });
+      // Auto-print already kicks the drawer for cash; otherwise kick it on its own.
+      if (!loadPrinterConfig().autoPrint && o.payments.some((p) => p.method === "CASH")) await openDrawer();
+    })();
+  }, [payOrder, printReceipt, openDrawer]);
 
   const pick = useCallback(
     (p: Product) => {
@@ -154,11 +176,16 @@ export function Workspace({
     }
   };
 
-  const charge = () =>
-    withBusy(async () => {
+  const charge = () => {
+    if (!online) {
+      if (totals) setDialog("offlineCharge");
+      return;
+    }
+    void withBusy(async () => {
       const dto = await save(false);
       if (dto) setPayOrder(dto);
     });
+  };
 
   const park = () =>
     withBusy(async () => {
@@ -199,7 +226,10 @@ export function Workspace({
       const res = await run("Opening the drawer (no sale)", (override) =>
         api("/api/pos/shift?action=cash", { body: { idempotencyKey: crypto.randomUUID(), type: "NO_SALE_OPEN", amount: "0", reasonCode: "NO_SALE", override } }),
       );
-      if (res) toast("success", "No-sale recorded. Drawer kick arrives with the printer update.");
+      if (res) {
+        const kicked = await openDrawer();
+        toast("success", kicked ? "No-sale recorded, drawer opened" : "No-sale recorded");
+      }
     });
 
   const xRead = () =>
@@ -208,6 +238,15 @@ export function Workspace({
       if (res) {
         setXReading(res);
         setDialog("xreading");
+      }
+    });
+
+  const zRead = () =>
+    withBusy(async () => {
+      const res = await run("Z reading (end of day)", () => api<Record<string, unknown>>("/api/pos/shift?action=z-reading", { body: {} }));
+      if (res) {
+        setZReading(res);
+        setDialog("zreading");
       }
     });
 
@@ -237,8 +276,16 @@ export function Workspace({
             </Button>
           )
         ) : null}
-        <Button size="sm" onClick={() => setDialog("orders")}>
+        {outbox.items.length ? (
+          <Button size="sm" variant={outbox.problems ? "destructive" : "outline"} onClick={() => setDialog("sync")}>
+            <CloudUpload aria-hidden /> {outbox.pending ? `${outbox.pending} to send` : `${outbox.problems} to review`}
+          </Button>
+        ) : null}
+        <Button size="sm" onClick={() => setDialog("orders")} disabled={!online}>
           <ClipboardList aria-hidden /> Open orders
+        </Button>
+        <Button size="sm" onClick={() => setDialog("history")} disabled={!online}>
+          <History aria-hidden /> History
         </Button>
         {shiftsOn && boot.shift ? (
           <>
@@ -251,11 +298,19 @@ export function Workspace({
             <Button size="sm" onClick={xRead} disabled={busy}>
               <FileBarChart aria-hidden /> X reading
             </Button>
-            <Button size="sm" onClick={() => setDialog("closeShift")}>
+            <Button size="sm" onClick={() => (outbox.pending ? toast("error", "Send the offline sales before closing the shift") : setDialog("closeShift"))} disabled={!online}>
               <LogOut aria-hidden /> Close shift
             </Button>
           </>
         ) : null}
+        {shiftsOn && !boot.shift && online && can("shift.z_reading") ? (
+          <Button size="sm" onClick={zRead} disabled={busy}>
+            <FileCheck2 aria-hidden /> Z reading
+          </Button>
+        ) : null}
+        <Button size="icon" variant="ghost" onClick={() => setDialog("printer")} aria-label="Printer settings">
+          <Printer aria-hidden />
+        </Button>
         <Button size="sm" variant="primary" onClick={() => onLock("manual")}>
           <Lock aria-hidden /> Lock
         </Button>
@@ -343,6 +398,47 @@ export function Workspace({
       />
       <CashMovementDialog open={dialog === "cash"} onClose={() => setDialog(null)} />
       <OpenOrdersDialog open={dialog === "orders"} onClose={() => setDialog(null)} onResume={resume} />
+      <OrderHistoryDialog open={dialog === "history"} onClose={() => setDialog(null)} canRefund onReprint={(o) => printReceipt(o, { reprint: true })} onCashRefund={() => void openDrawer()} />
+      <PrinterDialog open={dialog === "printer"} onClose={() => setDialog(null)} />
+      <SyncDialog open={dialog === "sync"} onClose={() => setDialog(null)} online={online} canResolve={can("refund.create") || can("order.void")} />
+      {dialog === "offlineCharge" && totals ? (
+        <OfflineChargeDialog
+          cart={cart}
+          totals={totals}
+          staff={staff}
+          onPrint={(o, ref) => printReceipt(o, { offlineRef: ref, auto: true })}
+          onFinished={() => {
+            setDialog(null);
+            dispatch({ type: "clear", orderType: defaultType });
+          }}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      <Dialog open={dialog === "zreading"} onOpenChange={(o) => !o && setDialog(null)}>
+        <DialogContent title={`Z reading #${String(zReading?.zCounter ?? "")}`} description="End of day for this register. Saved and numbered; it cannot be repeated for the same period.">
+          {zReading ? (
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-2">
+              {(
+                [
+                  ["Transactions", String(zReading.transactionCount)],
+                  ["Gross sales", formatPeso(zReading.grossSales as string)],
+                  ["Net sales", formatPeso(zReading.netSales as string)],
+                  ["VAT", formatPeso(zReading.vatAmount as string)],
+                  ["Voids", formatPeso(zReading.voidTotal as string)],
+                  ["Refunds", formatPeso(zReading.refundTotal as string)],
+                  ["Grand total (start)", formatPeso(zReading.beginningGrandTotal as string)],
+                  ["Grand total (end)", formatPeso(zReading.endingGrandTotal as string)],
+                ] as const
+              ).map(([k, v]) => (
+                <div key={k} className="contents">
+                  <dt className="text-muted-foreground">{k}</dt>
+                  <dd className="text-right font-semibold tabular">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+        </DialogContent>
+      </Dialog>
       <Dialog open={dialog === "xreading"} onOpenChange={(o) => !o && setDialog(null)}>
         <DialogContent title="X reading" description="Mid-shift summary. Does not reset anything.">
           {xReading ? (
@@ -377,6 +473,7 @@ export function Workspace({
           modules={boot.modules}
           online={online}
           onOrder={(o) => setPayOrder(o)}
+          onPrint={() => printReceipt(payOrder as unknown as ReceiptOrder)}
           onFinished={finishPayment}
           onClose={closePayment}
         />

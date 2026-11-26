@@ -2,11 +2,11 @@ import "server-only";
 import type { StockMovementType } from "@prisma/client";
 import { Dec, ZERO } from "@/domain/money/decimal";
 import { auditFrom, logActivity } from "../audit";
-import { dec, type OverrideInput, type StaffContext } from "../context";
+import { dec, type BackOfficeContext, type OverrideInput, type StaffContext } from "../context";
 import type { Tx } from "../db";
 import { AppError } from "../errors";
 import { withIdempotency } from "../idempotency";
-import { authorize } from "./auth";
+import { authorize, requirePermission } from "./auth";
 import { requireModule } from "./modules";
 
 export interface StockMovement {
@@ -107,7 +107,7 @@ const ADJUST_TYPES = ["RESTOCK", "SPOILAGE", "ADJUSTMENT"] as const;
  * adjustment (set to `countedQuantity`). Restricted: needs stock.adjust or manager PIN.
  */
 export async function adjustStock(
-  ctx: StaffContext,
+  ctx: StaffContext | (BackOfficeContext & { branchId: string }),
   input: {
     idempotencyKey: string;
     productId: string;
@@ -125,7 +125,10 @@ export async function adjustStock(
   if (qty.isNegative() || (input.type !== "ADJUSTMENT" && qty.isZero())) throw new AppError("BAD_REQUEST", "Quantity must be positive");
   if (!input.reasonCode.trim()) throw new AppError("BAD_REQUEST", "Reason is required");
 
-  const approverId = await authorize(ctx, "stock.adjust", input.override);
+  // Register: manager PIN override allowed. Back-office: the signed-in user acts as themselves.
+  let approverId: string | null = null;
+  if (ctx.terminalId) approverId = await authorize(ctx as StaffContext, "stock.adjust", input.override);
+  else requirePermission(ctx, "stock.adjust");
   const { override: _o, ...request } = input;
 
   return (

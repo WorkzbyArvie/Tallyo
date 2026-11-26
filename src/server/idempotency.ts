@@ -29,6 +29,20 @@ export function toJsonSafe<T>(value: T): unknown {
   );
 }
 
+/** Type-level mirror of toJsonSafe: Decimal, Date and bigint become strings. */
+export type JsonSafe<T> = T extends Prisma.Decimal | Date | bigint
+  ? string
+  : T extends (infer U)[]
+    ? JsonSafe<U>[]
+    : T extends object
+      ? { [K in keyof T]: JsonSafe<T[K]> }
+      : T;
+
+/** Typed toJsonSafe, for read models handed to pages and clients. */
+export function serialize<T>(value: T): JsonSafe<T> {
+  return toJsonSafe(value) as JsonSafe<T>;
+}
+
 /**
  * Exactly-once wrapper for client mutations (offline replay, retries, double taps).
  *

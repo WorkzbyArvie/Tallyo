@@ -23,9 +23,13 @@ export async function pairTerminal(
   if (!branch) throw new AppError("NOT_FOUND", "Branch not found");
 
   const { token, hash } = newOpaqueToken();
+  const code = input.code.trim().toUpperCase();
+  if (await prisma.terminal.findFirst({ where: { tenantId: ctx.tenantId, code }, select: { id: true } })) {
+    throw new AppError("CONFLICT", `A register with code ${code} already exists`);
+  }
   const terminal = await prisma.$transaction(async (tx) => {
     const t = await tx.terminal.create({
-      data: { tenantId: ctx.tenantId, branchId: branch.id, name: input.name.trim(), code: input.code.trim().toUpperCase(), deviceTokenHash: hash },
+      data: { tenantId: ctx.tenantId, branchId: branch.id, name: input.name.trim(), code, deviceTokenHash: hash },
     });
     await logActivity(tx, { ...auditFrom(ctx), branchId: branch.id, terminalId: t.id, actionType: "AUTH_TERMINAL_PAIRED", entityType: "Terminal", entityId: t.id });
     return t;
