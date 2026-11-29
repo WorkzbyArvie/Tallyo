@@ -7,12 +7,35 @@ import { selectCls } from "@/components/admin/client";
 import { AuthShell, PRESET_OPTIONS } from "@/components/auth/auth-shell";
 import { MatchHint, PasswordField, PasswordGuidelines, passwordRules } from "@/components/auth/password-field";
 import { api, ApiError } from "@/components/pos/api";
+import { LEGAL_DOCS } from "@/components/legal/docs";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
+
+const DRAFT_KEY = "tallyo.signup.draft";
 
 export default function SignUpPage() {
   const [f, setF] = useState({ businessName: "", ownerName: "", email: "", password: "", confirm: "", preset: "CAFE_QSR" });
   const [accept, setAccept] = useState(false);
+  const [legal, setLegal] = useState<"terms" | "privacy" | null>(null);
+
+  // Keep progress if the page is refreshed or the user navigates away and back.
+  // Passwords are never written to storage.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null") as Partial<typeof f & { accept: boolean }> | null;
+      if (saved) {
+        setF((s) => ({ ...s, businessName: saved.businessName ?? "", ownerName: saved.ownerName ?? "", email: saved.email ?? "", preset: saved.preset ?? s.preset }));
+        setAccept(!!saved.accept);
+      }
+    } catch {
+      /* ignore corrupt draft */
+    }
+  }, []);
+  useEffect(() => {
+    const { businessName, ownerName, email, preset } = f;
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ businessName, ownerName, email, preset, accept }));
+  }, [f.businessName, f.ownerName, f.email, f.preset, accept]); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<{ email: string; devVerifyUrl?: string } | null>(null);
@@ -29,6 +52,7 @@ export default function SignUpPage() {
       const res = await api<{ devVerifyUrl?: string }>("/api/auth/signup", {
         body: { email: f.email, password: f.password, businessName: f.businessName, ownerName: f.ownerName, preset: f.preset, acceptTerms: true },
       });
+      sessionStorage.removeItem(DRAFT_KEY);
       setSent({ email: f.email.trim().toLowerCase(), ...(res.devVerifyUrl ? { devVerifyUrl: res.devVerifyUrl } : {}) });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Could not create the account");
@@ -70,8 +94,15 @@ export default function SignUpPage() {
         <label className="flex cursor-pointer items-start gap-3 text-sm">
           <input type="checkbox" className="mt-0.5 size-5" checked={accept} onChange={(e) => setAccept(e.target.checked)} />
           <span className="text-muted-foreground">
-            I agree to the <Link href="/legal/terms" className="text-foreground underline underline-offset-4">Terms of Service</Link> and{" "}
-            <Link href="/legal/privacy" className="text-foreground underline underline-offset-4">Privacy Policy</Link>.
+            I agree to the{" "}
+            <button type="button" onClick={() => setLegal("terms")} className="cursor-pointer text-foreground underline underline-offset-4">
+              Terms of Service
+            </button>{" "}
+            and{" "}
+            <button type="button" onClick={() => setLegal("privacy")} className="cursor-pointer text-foreground underline underline-offset-4">
+              Privacy Policy
+            </button>
+            .
           </span>
         </label>
         {error ? (
@@ -83,6 +114,31 @@ export default function SignUpPage() {
           {busy ? "Creating account…" : "Create account"}
         </Button>
       </form>
+      <Dialog open={legal !== null} onOpenChange={(o) => !o && setLegal(null)}>
+        {legal ? (
+          <DialogContent title={LEGAL_DOCS[legal]!.title} description="Draft: to be reviewed by counsel before launch.">
+            <div className="flex flex-col gap-4 text-muted-foreground">
+              {LEGAL_DOCS[legal]!.body.map((para) => (
+                <p key={para}>{para}</p>
+              ))}
+            </div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Button
+                variant="charge"
+                onClick={() => {
+                  setAccept(true);
+                  setLegal(null);
+                }}
+              >
+                I agree
+              </Button>
+              <Button variant="outline" onClick={() => setLegal(null)}>
+                Close
+              </Button>
+            </div>
+          </DialogContent>
+        ) : null}
+      </Dialog>
     </AuthShell>
   );
 }
