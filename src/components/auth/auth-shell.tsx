@@ -27,11 +27,3 @@ export const PRESET_OPTIONS = [
   { value: "SERVICE_APPOINTMENT", label: "Salon / services" },
   { value: "CUSTOM_HYBRID", label: "Something else" },
 ] as const;
-
-/** Client-side mirror of the server password rule (server is authoritative). */
-export function passwordChecks(pw: string) {
-  return [
-    { ok: pw.length >= 10, label: "At least 10 characters" },
-    { ok: /[A-Za-z]/.test(pw) && /\d/.test(pw), label: "Letters and a number" },
-  ];
-}

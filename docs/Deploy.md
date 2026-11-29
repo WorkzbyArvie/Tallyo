@@ -30,7 +30,7 @@ Do this once per environment (production, and optionally staging).
 1. **Authentication → Providers → Email**:
    - Enable the Email provider.
    - Turn **Confirm email** on.
-   - Set the minimum password length to 10.
+   - Set the minimum password length to 10, and **Password requirements** to *Lowercase, uppercase letters, digits and symbols* (the same rule Tallyo enforces).
    - Turn on *Prevent use of leaked passwords* (available on the Pro plan).
 2. **Authentication → URL Configuration**:
    - **Site URL:** `https://your-domain` (the same value as `NEXT_PUBLIC_SITE_URL`)

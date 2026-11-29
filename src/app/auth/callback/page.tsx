@@ -3,10 +3,10 @@
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { AuthShell, passwordChecks } from "@/components/auth/auth-shell";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { MatchHint, PasswordField, PasswordGuidelines, passwordRules } from "@/components/auth/password-field";
 import { api, ApiError } from "@/components/pos/api";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
 
 /**
  * Landing page for Supabase email links (default template / implicit flow). The token is
@@ -66,11 +66,11 @@ function NewPassword({ token }: { token: string }) {
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const checks = passwordChecks(pw);
+  const rules = passwordRules(pw);
 
   const submit = async () => {
     setError(null);
-    if (!checks.every((c) => c.ok)) return setError("Choose a stronger password");
+    if (!rules.every((r) => r.ok)) return setError("Your password doesn't meet all the requirements yet");
     if (pw !== confirm) return setError("Passwords don't match");
     setBusy(true);
     try {
@@ -91,8 +91,12 @@ function NewPassword({ token }: { token: string }) {
           void submit();
         }}
       >
-        <Field label="New password" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} maxLength={72} required autoFocus hint="At least 10 characters, with letters and a number." />
-        <Field label="Confirm new password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} maxLength={72} required error={error} />
+        <PasswordField label="New password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} maxLength={72} required autoFocus />
+        <PasswordGuidelines password={pw} />
+        <div className="flex flex-col gap-1.5">
+          <PasswordField label="Confirm new password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} maxLength={72} required error={error} />
+          <MatchHint password={pw} confirm={confirm} />
+        </div>
         <Button type="submit" variant="charge" size="lg" disabled={busy}>
           {busy ? "Saving…" : "Save and log in"}
         </Button>

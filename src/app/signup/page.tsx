@@ -1,14 +1,14 @@
 "use client";
 
-import { Check, MailCheck, X } from "lucide-react";
+import { MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { selectCls } from "@/components/admin/client";
-import { AuthShell, passwordChecks, PRESET_OPTIONS } from "@/components/auth/auth-shell";
+import { AuthShell, PRESET_OPTIONS } from "@/components/auth/auth-shell";
+import { MatchHint, PasswordField, PasswordGuidelines, passwordRules } from "@/components/auth/password-field";
 import { api, ApiError } from "@/components/pos/api";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
 
 export default function SignUpPage() {
   const [f, setF] = useState({ businessName: "", ownerName: "", email: "", password: "", confirm: "", preset: "CAFE_QSR" });
@@ -17,11 +17,11 @@ export default function SignUpPage() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<{ email: string; devVerifyUrl?: string } | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
-  const checks = passwordChecks(f.password);
+  const rules = passwordRules(f.password, { email: f.email, name: f.ownerName });
 
   const submit = async () => {
     setError(null);
-    if (!checks.every((c) => c.ok)) return setError("Choose a stronger password");
+    if (!rules.every((r) => r.ok)) return setError("Your password doesn't meet all the requirements yet");
     if (f.password !== f.confirm) return setError("Passwords don't match");
     if (!accept) return setError("Please accept the terms to continue");
     setBusy(true);
@@ -61,17 +61,12 @@ export default function SignUpPage() {
         </label>
         <Field label="Your name" value={f.ownerName} onChange={set("ownerName")} required maxLength={80} autoComplete="name" />
         <Field label="Work email" type="email" value={f.email} onChange={set("email")} required autoComplete="email" />
-        <div className="flex flex-col gap-2">
-          <Field label="Password" type="password" value={f.password} onChange={set("password")} required autoComplete="new-password" maxLength={72} />
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Password requirements">
-            {checks.map((c) => (
-              <li key={c.label} className={cn("flex items-center gap-1", c.ok ? "text-charge" : "text-muted-foreground")}>
-                {c.ok ? <Check className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />} {c.label}
-              </li>
-            ))}
-          </ul>
+        <PasswordField label="Password" value={f.password} onChange={set("password")} required autoComplete="new-password" maxLength={72} />
+        <PasswordGuidelines password={f.password} email={f.email} name={f.ownerName} />
+        <div className="flex flex-col gap-1.5">
+          <PasswordField label="Confirm password" value={f.confirm} onChange={set("confirm")} required autoComplete="new-password" maxLength={72} />
+          <MatchHint password={f.password} confirm={f.confirm} />
         </div>
-        <Field label="Confirm password" type="password" value={f.confirm} onChange={set("confirm")} required autoComplete="new-password" maxLength={72} />
         <label className="flex cursor-pointer items-start gap-3 text-sm">
           <input type="checkbox" className="mt-0.5 size-5" checked={accept} onChange={(e) => setAccept(e.target.checked)} />
           <span className="text-muted-foreground">

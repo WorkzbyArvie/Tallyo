@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { PasswordField } from "@/components/auth/password-field";
 import { api, ApiError } from "@/components/pos/api";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -66,7 +67,7 @@ export function LoginForm({ devMode, notice }: { devMode: boolean; notice: strin
         ) : null}
         <Field label="Email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <div className="flex flex-col gap-1.5">
-          <Field label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <PasswordField label="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           <Link href="/forgot" className="self-end text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
             Forgot password?
           </Link>

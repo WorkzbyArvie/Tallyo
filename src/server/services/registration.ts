@@ -21,17 +21,24 @@ import { provisionTenant } from "./onboarding";
 
 export const TRIAL_DAYS = 14;
 
-export function passwordProblem(password: string, email: string): string | null {
+/** Same rules as the sign-up checklist (components/auth/password-field.tsx). */
+export function passwordProblem(password: string, email: string, name?: string): string | null {
   if (password.length < 10) return "Use at least 10 characters";
   if (password.length > 72) return "Use at most 72 characters";
-  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return "Use letters and at least one number";
-  if (email && password.toLowerCase().includes(email.split("@")[0]!.toLowerCase())) return "Don't include your email name in the password";
+  if (!/[a-z]/.test(password) || !/[A-Z]/.test(password)) return "Use both uppercase and lowercase letters";
+  if (!/\d/.test(password)) return "Include at least one number";
+  if (!/[^A-Za-z0-9]/.test(password)) return "Include at least one symbol (e.g. ! @ # $)";
+  const lower = password.toLowerCase();
+  const local = email.split("@")[0]?.toLowerCase() ?? "";
+  if (local.length >= 3 && lower.includes(local)) return "Don't include your email name in the password";
+  const n = name?.trim().toLowerCase() ?? "";
+  if (n.length >= 3 && lower.includes(n)) return "Don't include your name in the password";
   return null;
 }
 
 export async function signUp(input: { email: string; password: string; businessName: string; ownerName: string; preset: Preset }, origin: string): Promise<{ devVerifyUrl?: string }> {
   const email = input.email.trim().toLowerCase();
-  const problem = passwordProblem(input.password, email);
+  const problem = passwordProblem(input.password, email, input.ownerName);
   if (problem) throw new AppError("BAD_REQUEST", problem);
   const meta = { business_name: input.businessName.trim(), owner_name: input.ownerName.trim(), preset: input.preset };
 

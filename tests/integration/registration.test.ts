@@ -33,10 +33,13 @@ describe("deployment", () => {
 
 describe("registration", () => {
   it("enforces the password policy", () => {
-    expect(R.passwordProblem("short1", "a@b.co")).toMatch(/10 characters/);
-    expect(R.passwordProblem("onlyletterslong", "a@b.co")).toMatch(/number/);
-    expect(R.passwordProblem("juandelacruz2026", "juandelacruz@x.ph")).toMatch(/email/);
-    expect(R.passwordProblem("Kape-Uno-2026", "owner@kape.ph")).toBeNull();
+    expect(R.passwordProblem("Sh0rt!", "a@b.co")).toMatch(/10 characters/);
+    expect(R.passwordProblem("alllowercase1!", "a@b.co")).toMatch(/uppercase/);
+    expect(R.passwordProblem("NoNumbersHere!", "a@b.co")).toMatch(/number/);
+    expect(R.passwordProblem("NoSymbols2026", "a@b.co")).toMatch(/symbol/);
+    expect(R.passwordProblem("Juandelacruz-2026", "juandelacruz@x.ph")).toMatch(/email/);
+    expect(R.passwordProblem("Arvie-Kape-2026", "owner@kape.ph", "Arvie")).toMatch(/name/);
+    expect(R.passwordProblem("Kape&Pandesal-2026", "owner@kape.ph", "Liza")).toBeNull();
   });
 
   it("verified user without a business is routed to onboarding, then gets a full business", async () => {
