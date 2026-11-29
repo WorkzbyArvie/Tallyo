@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import "@fontsource-variable/inter";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-// next/font self-hosts the files at build time: the register keeps its fonts offline.
-const inter = Inter({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"], variable: "--font-inter", display: "swap" });
+// Inter is bundled from @fontsource (no network fetch at build or runtime): works offline.
 
 export const metadata: Metadata = {
   title: "Tallyo",
@@ -19,7 +18,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en">
       <body>{children}</body>
     </html>
   );
